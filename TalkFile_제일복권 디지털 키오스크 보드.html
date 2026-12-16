@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>제일복권 | Ichiban Kuji Kiosk</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --kuji-orange: #ff6a13;
+      --kuji-orange-dark: #e05200;
+      --kuji-blue: #1e56b5;
+      --kuji-gold: #ffd400;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #05070d;
+      color: #ffffff;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .font-display {
+      font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif;
+    }
+
+    /* Main Kiosk Outer Container */
+    #kiosk-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 560px;
+      background: radial-gradient(circle at 50% 10%, #243f96 0%, #13214f 55%, #09112b 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.92), 0 0 0 2px rgba(255, 212, 0, 0.35);
+    }
+
+    @media (min-width: 600px) {
+      #kiosk-frame {
+        height: 96dvh;
+        border-radius: 28px;
+        border: 3px solid #2c3545;
+      }
+    }
+
+    .bg-watermark {
+      background-image: repeating-linear-gradient(
+        -25deg,
+        rgba(255, 255, 255, 0.025) 0px,
+        rgba(255, 255, 255, 0.025) 2px,
+        transparent 2px,
+        transparent 22px
+      );
+    }
+
+    /* Grade Badges */
+    .grade-badge {
+      background: linear-gradient(135deg, #fff5a8 0%, #ffc800 50%, #cc7a00 100%);
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      color: #1f1400;
+    }
+    .grade-badge-high {
+      background: linear-gradient(135deg, #ff7070 0%, #e60000 55%, #800000 100%);
+      border: 2px solid #ffe666;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+    }
+    .grade-badge-last {
+      background: linear-gradient(135deg, #333333 0%, #111111 60%, #000000 100%);
+      border: 2px solid #ffd400;
+      color: #ffd400;
+      box-shadow: 0 0 10px rgba(255, 212, 0, 0.7);
+    }
+
+    /* Custom Scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 212, 0, 0.5);
+      border-radius: 9999px;
+    }
+
+    /* Mini Octagonal Kiosk Ticket in Selection Grid (Screen 3) */
+    .kuji-mini-ticket {
+      position: relative;
+      background: linear-gradient(180deg, #ff7b29 0%, #ff6a13 100%);
+      clip-path: polygon(0% 0%, calc(100% - 8px) 0%, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0% 100%);
+      border-radius: 4px;
+      overflow: hidden;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .kuji-mini-ticket::before {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border: 1px dashed rgba(255, 255, 255, 0.9);
+      border-radius: 2px;
+      pointer-events: none;
+    }
+    .kuji-mini-tab {
+      position: absolute;
+      left: 3px;
+      top: 15%;
+      bottom: 15%;
+      width: 25%;
+      background: #dce7f7;
+      border-top-right-radius: 10px;
+      border-bottom-right-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .kuji-ticket-btn {
+      position: relative;
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55));
+    }
+    .kuji-ticket-btn.selected {
+      transform: translateY(-4px) scale(1.07);
+      filter: drop-shadow(0 0 8px #ffd400) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.65));
+      z-index: 10;
+    }
+    .kuji-ticket-btn.selected .kuji-mini-ticket {
+      box-shadow: inset 0 0 0 2px #ffd400;
+    }
+    .kuji-ticket-btn.drawn {
+      opacity: 0.14;
+      filter: grayscale(1);
+      pointer-events: none;
+      transform: scale(0.9);
+    }
+
+    /* Official Kiosk Yellow Button */
+    .btn-kiosk-yellow {
+      background: linear-gradient(180deg, #ffea54 0%, #ffc400 55%, #f09800 100%);
+      color: #1c1300;
+      border: 2px solid #fff9c4;
+      box-shadow: 0 5px 0 #b37100, 0 8px 20px rgba(255, 196, 0, 0.45);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.15s ease;
+    }
+    .btn-kiosk-yellow:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #b37100, 0 4px 10px rgba(255, 196, 0, 0.35);
+    }
+    .btn-kiosk-yellow:disabled {
+      background: linear-gradient(180deg, #64748b 0%, #475569 100%);
+      border-color: #94a3b8;
+      color: #cbd5e1;
+      box-shadow: 0 4px 0 #334155;
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+
+    /* Kiosk Screen 4 Pill Buttons */
+    .btn-coupon-open {
+      background: linear-gradient(180deg, #e5e83b 0%, #cccf25 65%, #b1b41a 100%);
+      color: #202404;
+      border: 2px solid #f4f682;
+      box-shadow: 0 4px 0 #7c7e10, 0 8px 18px rgba(0, 0, 0, 0.55);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .btn-coupon-open:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #7c7e10;
+    }
+
+    .btn-auto-open {
+      background: linear-gradient(180deg, #6ec244 0%, #58a634 65%, #438524 100%);
+      color: #0d2105;
+      border: 2px solid #9be077;
+      box-shadow: 0 4px 0 #2d5917, 0 8px 18px rgba(0, 0, 0, 0.55);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .btn-auto-open:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #2d5917;
+    }
+
+    /* Cosmic / Sparkling Kiosk Tear Screen Background (Screen 4) */
+    #screen-tear {
+      background: radial-gradient(ellipse at 50% 42%, rgba(56, 78, 118, 0.38) 0%, rgba(15, 21, 33, 0.95) 55%, #070a10 100%);
+    }
+
+    .sparkle-layer {
+      background-image:
+        radial-gradient(2px 2px at 14% 22%, rgba(255, 255, 255, 0.85) 50%, transparent 100%),
+        radial-gradient(2.5px 2.5px at 82% 18%, rgba(167, 243, 208, 0.8) 50%, transparent 100%),
+        radial-gradient(1.8px 1.8px at 26% 64%, rgba(255, 255, 255, 0.75) 50%, transparent 100%),
+        radial-gradient(2.5px 2.5px at 74% 68%, rgba(253, 224, 71, 0.85) 50%, transparent 100%),
+        radial-gradient(2px 2px at 45% 28%, rgba(147, 197, 253, 0.75) 50%, transparent 100%),
+        radial-gradient(3px 1.5px at 18% 78%, rgba(74, 222, 128, 0.65) 50%, transparent 100%),
+        radial-gradient(3px 1.5px at 86% 44%, rgba(74, 222, 128, 0.65) 50%, transparent 100%),
+        radial-gradient(2px 2px at 60% 82%, rgba(255, 255, 255, 0.8) 50%, transparent 100%);
+      animation: twinkleStars 3.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes twinkleStars {
+      0% { opacity: 0.55; transform: scale(1); }
+      100% { opacity: 1; transform: scale(1.02); }
+    }
+
+    /* ============================================================================
+       DUAL-LAYER OCTAGONAL TICKET STAGE (.ticket-stage)
+    ============================================================================ */
+    .ticket-stage {
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 1.48 / 1;
+      touch-action: none;
+      user-select: none;
+      filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.88));
+    }
+
+    /* Shared Octagonal Chamfered Polygon */
+    .ticket-octagon {
+      clip-path: polygon(
+        0% 10px,
+        10px 0%,
+        calc(100% - 22px) 0%,
+        100% 22px,
+        100% calc(100% - 22px),
+        calc(100% - 22px) 100%,
+        10px 100%,
+        0% calc(100% - 10px)
+      );
+    }
+
+    /* Bottom Layer: Inner Winning Sheet (.ticket-inner) */
+    .ticket-inner {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: #232730;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      /* Strictly masked at 0% progress */
+      clip-path: inset(0 100% 0 0);
+      will-change: clip-path;
+    }
+
+    .inner-lens-flare {
+      background: radial-gradient(circle at 50% 48%, rgba(255, 246, 179, 0.9) 0%, rgba(255, 196, 54, 0.45) 26%, rgba(217, 119, 6, 0.16) 52%, transparent 74%);
+    }
+
+    /* Top Layer: Outer Orange Cover Sheet (.ticket-cover) */
+    .ticket-cover {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: linear-gradient(180deg, #ff7a29 0%, #ff6a13 55%, #e85805 100%);
+      cursor: grab;
+      /* 100% visible at 0% progress */
+      clip-path: inset(0 0 0 0);
+      will-change: clip-path;
+    }
+    .ticket-cover:active {
+      cursor: grabbing;
+    }
+
+    /* Dashed White Inner Border on Cover */
+    .ticket-cover-dashed {
+      position: absolute;
+      inset: 9px;
+      border: 2px dashed rgba(255, 255, 255, 0.94);
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    /* Left Light-Blue Shield Pull Tab */
+    .ticket-pull-tab {
+      position: absolute;
+      left: 9px;
+      top: 16%;
+      bottom: 16%;
+      width: 18%;
+      background: linear-gradient(180deg, #e8f0fe 0%, #d2e1fa 100%);
+      border-top-right-radius: 26px;
+      border-bottom-right-radius: 26px;
+      border-right: 2px dashed rgba(255, 255, 255, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 2px 0 6px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Moving Paper Rip Tear Line (.tear-line) */
+    .tear-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0%;
+      width: 6px;
+      transform: translateX(-50%);
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.2) 0%, #ffffff 50%, rgba(255, 230, 128, 0.9) 100%);
+      box-shadow: 0 0 12px 3px rgba(255, 255, 255, 0.9), 0 0 22px 6px rgba(255, 212, 0, 0.75);
+    }
+
+    .tear-spark {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: #fffbeb;
+      box-shadow: 0 0 8px #ffd400, 0 0 14px #ffffff;
+      pointer-events: none;
+      animation: sparkPop 0.45s ease-out forwards;
+    }
+
+    @keyframes sparkPop {
+      0% { transform: translate(0, 0) scale(1.2); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+    }
+
+    /* General Animations */
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); filter: brightness(1); }
+      50% { transform: scale(1.02); filter: brightness(1.08); }
+    }
+    .animate-pulse-glow {
+      animation: pulseGlow 2s infinite ease-in-out;
+    }
+
+    @keyframes sunRays {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+    .sunburst-rays {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 220vmax;
+      height: 220vmax;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 225, 77, 0.35) 0deg 10deg,
+        rgba(255, 255, 255, 0) 10deg 20deg
+      );
+      animation: sunRays 14s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes popZoom {
+      0% { transform: scale(0.3) rotate(-4deg); opacity: 0; }
+      70% { transform: scale(1.05) rotate(1deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .animate-pop-zoom {
+      animation: popZoom 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="kiosk-frame" class="bg-watermark">
+    <!-- =========================================================
+         TOP OFFICIAL BANDAI SPIRITS / ICHIBAN KUJI HEADER
+    ========================================================== -->
+    <header class="relative z-30 flex items-center justify-between px-3 pt-2.5 pb-2 bg-gradient-to-b from-black/80 via-[#0b132e]/85 to-transparent border-b border-white/10">
+      <div class="flex items-center gap-1.5">
+        <button id="btn-open-admin" type="button" title="매장 관리자 설정" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 flex items-center justify-center text-white text-sm border border-white/25 transition">
+          ⚙️
+        </button>
+        <button id="btn-toggle-sound" type="button" title="효과음 켜기/끄기" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 flex items-center justify-center text-white text-sm border border-white/25 transition">
+          🔊
+        </button>
+      </div>
+
+      <!-- Official Emblem -->
+      <div class="flex items-center gap-1.5 bg-white px-3 py-1 rounded-full shadow-md border-2 border-[#ff6a13]">
+        <span class="text-[#e60012] font-black text-xs sm:text-sm tracking-tighter">一番くじ</span>
+        <span class="text-slate-300 font-bold text-xs">|</span>
+        <span class="text-slate-900 font-black text-xs sm:text-sm tracking-tight">제일복권</span>
+      </div>
+
+      <div class="text-right">
+        <span class="px-2 py-0.5 rounded bg-[#e60012] text-white text-[9px] font-black tracking-wider shadow">
+          BANDAI SPIRITS
+        </span>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         SCREEN 1: LINEUP & REMAINING TICKETS BOARD (첫 화면)
+    ========================================================== -->
+    <section id="screen-board" class="relative flex-1 flex flex-col overflow-hidden px-3 pt-2 pb-3">
+      <!-- Series Title, Price & Remaining Ticket Counter -->
+      <div class="rounded-2xl bg-gradient-to-r from-[#0c1638] via-[#1c327d] to-[#0c1638] border-2 border-yellow-400 px-3.5 py-2.5 mb-2.5 shadow-lg flex items-center justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 mb-0.5">
+            <span class="inline-block w-2 h-2 rounded-full bg-yellow-400 animate-ping"></span>
+            <span class="text-[10px] font-black tracking-widest text-yellow-300">ICHIBAN KUJI KIOSK</span>
+            <span id="board-ticket-price" class="px-1.5 py-0.2 rounded bg-yellow-400/20 border border-yellow-300/60 text-[10px] font-black text-yellow-200">
+              1회 13,000원
+            </span>
+          </div>
+          <h1 id="board-series-title" class="text-base sm:text-lg font-black text-white truncate drop-shadow">
+            드래곤볼 VS 옴니버스 비스트
+          </h1>
+        </div>
+
+        <div class="shrink-0 bg-black/60 border border-yellow-300/70 rounded-xl px-3 py-1 text-right">
+          <div class="text-[10px] text-yellow-200 font-bold leading-tight">남은 티켓</div>
+          <div class="font-display text-xl sm:text-2xl leading-none text-yellow-300">
+            <span id="header-remaining-count">80</span><span class="text-xs text-white/80 font-sans font-bold"> / <span id="header-total-count">80</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prize List Cards Grid -->
+      <div id="prize-grid" class="flex-1 grid grid-cols-2 gap-2 overflow-y-auto custom-scroll pr-0.5 pb-2 content-start cursor-pointer">
+        <!-- Dynamically rendered prize cards -->
+      </div>
+
+      <!-- Sold Out Banner -->
+      <div id="sold-out-banner" class="hidden my-2 rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 p-3 text-center shadow-xl border-2 border-white">
+        <div class="font-black text-base">🎉 모든 티켓이 완판되었습니다!</div>
+        <p class="text-xs font-bold text-slate-900/80 mb-2">새 판을 시작하려면 아래 초기화 버튼을 눌러주세요.</p>
+        <button id="btn-reset-all-soldout" type="button" class="px-5 py-2 rounded-full bg-slate-900 text-yellow-300 font-black text-xs shadow active:scale-95">
+          전체 수량 초기화 (새 판 시작)
+        </button>
+      </div>
+
+      <!-- Bottom Start CTA Button -->
+      <div class="pt-2 shrink-0">
+        <button id="btn-start-purchase" type="button" class="w-full py-3.5 rounded-2xl btn-kiosk-yellow font-black text-lg sm:text-xl tracking-wide flex items-center justify-center gap-2 animate-pulse-glow">
+          <span>뽑기 시작하기 (터치)</span>
+          <span class="text-xs font-extrabold bg-black/15 px-2.5 py-0.5 rounded-full">START ➔</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 2: TICKET QUANTITY MODAL (횟수 선택 - 결제 생략)
+    ========================================================== -->
+    <div id="modal-quantity" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-[390px] rounded-3xl bg-gradient-to-b from-[#1e3685] to-[#0f1b47] border-[3px] border-yellow-400 shadow-2xl overflow-hidden animate-pop-zoom">
+        <div class="bg-gradient-to-r from-[#ff7a29] via-[#ff6a13] to-[#ff7a29] py-3 px-4 text-center border-b-2 border-yellow-300">
+          <span class="inline-block px-3 py-0.5 rounded-full bg-white text-[#e60012] text-xs font-black tracking-tight shadow-sm">
+            一番くじ | 제일복권
+          </span>
+          <h2 class="text-lg sm:text-xl font-black text-white mt-1.5 drop-shadow">
+            뽑기 횟수를 선택해 주세요
+          </h2>
+        </div>
+
+        <div class="p-5 text-center">
+          <p class="text-xs text-blue-200 mb-4">
+            현재 남은 티켓: <strong id="modal-max-tickets" class="text-yellow-300 text-sm">80</strong>장
+          </p>
+
+          <div class="flex items-center justify-center gap-5 mb-4">
+            <button id="btn-qty-minus" type="button" class="w-14 h-14 rounded-full bg-white text-[#152459] font-black text-3xl shadow-lg border-2 border-blue-200 active:scale-90 transition flex items-center justify-center">
+              −
+            </button>
+
+            <div class="w-28 py-2 rounded-2xl bg-black/45 border-2 border-yellow-400">
+              <span id="selected-qty-display" class="font-display text-5xl text-yellow-300">1</span>
+              <span class="text-sm font-bold text-white ml-0.5">장</span>
+            </div>
+
+            <button id="btn-qty-plus" type="button" class="w-14 h-14 rounded-full bg-white text-[#152459] font-black text-3xl shadow-lg border-2 border-blue-200 active:scale-90 transition flex items-center justify-center">
+              +
+            </button>
+          </div>
+
+          <div class="flex justify-center gap-1.5 mb-6">
+            <button type="button" data-preset="1" class="qty-preset px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-extrabold text-white border border-white/25 active:scale-95">1회</button>
+            <button type="button" data-preset="3" class="qty-preset px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-extrabold text-white border border-white/25 active:scale-95">3회</button>
+            <button type="button" data-preset="5" class="qty-preset px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-extrabold text-white border border-white/25 active:scale-95">5회</button>
+            <button type="button" data-preset="10" class="qty-preset px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-extrabold text-white border border-white/25 active:scale-95">10회</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <button id="btn-qty-cancel" type="button" class="col-span-1 py-3.5 rounded-2xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm border border-white/20 active:scale-95 transition">
+              취소
+            </button>
+            <button id="btn-qty-confirm" type="button" class="col-span-2 py-3.5 rounded-2xl btn-kiosk-yellow font-black text-base sm:text-lg">
+              티켓 선택으로 이동 ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         SCREEN 3: TICKET SELECTION BOARD (티켓 고르는 화면)
+    ========================================================== -->
+    <section id="screen-select" class="hidden relative flex-1 flex flex-col overflow-hidden px-3 pt-2 pb-3">
+      <div class="rounded-2xl bg-[#0b1436]/95 border border-yellow-400/50 px-3.5 py-2 mb-2 text-center shadow">
+        <p class="text-xs sm:text-sm font-bold text-white">
+          원하는 티켓을 터치한 뒤 하단 <span class="text-yellow-300 font-black">'뽑기 시작'</span>을 눌러주세요!
+        </p>
+      </div>
+
+      <div class="flex items-center justify-between bg-white/10 backdrop-blur-sm rounded-xl px-3 py-2 mb-2 border border-white/15">
+        <div class="text-xs sm:text-sm font-extrabold text-white">
+          선택 현황:
+          <span id="picked-count" class="text-yellow-300 font-black text-base ml-1">0</span>
+          <span> / </span>
+          <span id="target-pick-count" class="text-yellow-300 font-black text-base">1</span>장
+        </div>
+
+        <button id="btn-random-pick" type="button" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#ff7a29] to-[#e05200] hover:brightness-110 text-white font-black text-xs shadow-md border border-yellow-300/70 active:scale-95 transition flex items-center gap-1">
+          <span>🎲</span>
+          <span>자동 랜덤 선택</span>
+        </button>
+      </div>
+
+      <!-- Grid of Miniature Orange Kiosk Tickets -->
+      <div id="ticket-stubs-grid" class="flex-1 grid grid-cols-5 sm:grid-cols-6 gap-2 overflow-y-auto custom-scroll p-2 rounded-2xl bg-black/40 border border-white/10 content-start">
+        <!-- Dynamically injected mini tickets -->
+      </div>
+
+      <div class="pt-2.5 shrink-0 flex gap-2">
+        <button id="btn-back-to-board" type="button" class="px-4 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-sm border border-white/20 active:scale-95 transition">
+          이전
+        </button>
+        <button id="btn-begin-tear" type="button" disabled class="flex-1 py-3.5 rounded-2xl btn-kiosk-yellow font-black text-lg tracking-wide">
+          뽑기 시작 (0 / 1장)
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 4: TICKET TEARING SCREEN (듀얼 레이어 쿠폰 오픈 화면)
+    ========================================================== -->
+    <section id="screen-tear" class="hidden relative flex-1 flex flex-col justify-between items-center overflow-hidden px-4 pt-5 pb-6">
+      <!-- Sparkling Cosmic Background Layer -->
+      <div class="sparkle-layer absolute inset-0 pointer-events-none"></div>
+
+      <!-- Top Centered Kiosk Instruction Text -->
+      <div class="relative z-10 text-center space-y-1 mt-1">
+        <p class="text-lg sm:text-xl font-black text-white tracking-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+          뽑기를 시작합니다.
+        </p>
+        <p class="text-base sm:text-lg font-extrabold text-white/95 leading-snug drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+          화살표 부분을 오른쪽으로 밀거나<br />
+          <span class="text-[#eef048]">'쿠폰 오픈'</span> 버튼을 눌러주세요.
+        </p>
+      </div>
+
+      <!-- Centerpiece Dual-Layer Octagonal Ichiban Kuji Ticket Stage -->
+      <div class="relative z-10 w-full flex flex-col items-center justify-center my-auto">
+        <div id="ticket-stage" class="ticket-stage">
+          <div class="ticket-octagon relative w-full h-full overflow-hidden">
+
+            <!-- ===================================================
+                 BOTTOM LAYER (.ticket-inner): WINNING TICKET SHEET
+                 Starts at clip-path: inset(0 100% 0 0) -> 0% visible
+            ==================================================== -->
+            <div id="ticket-inner" class="ticket-inner border-[3px] border-[#ff6a13]">
+              <!-- Top Blue Header Band (#1e56b5) -->
+              <div class="h-[20%] bg-gradient-to-r from-[#174391] via-[#1e56b5] to-[#2c6bd6] border-b-2 border-white flex items-center justify-between px-4">
+                <span class="text-[9px] font-black tracking-widest text-white/90">BANDAI SPIRITS</span>
+                <span class="text-[10px] font-black text-yellow-200">一番くじ | 제일복권</span>
+              </div>
+
+              <!-- White Sub-band -->
+              <div class="h-[8%] bg-white border-b border-slate-300 flex items-center justify-center px-4">
+                <span id="inner-series-subtitle" class="text-[9px] font-black text-slate-800 truncate">ICHIBAN KUJI</span>
+              </div>
+
+              <!-- Dark Charcoal + Golden Glow Body + Large Stencil Grade -->
+              <div class="relative flex-1 bg-gradient-to-b from-[#2a2f3a] via-[#1d2129] to-[#14171d] flex flex-col items-center justify-center px-4 pb-2 overflow-hidden">
+                <div class="inner-lens-flare absolute inset-0 pointer-events-none"></div>
+                <div class="absolute inset-1.5 border border-white/25 rounded pointer-events-none"></div>
+
+                <!-- Sparkles -->
+                <span class="absolute top-3 left-8 text-yellow-200 text-xs opacity-90">✦</span>
+                <span class="absolute bottom-6 right-9 text-amber-300 text-sm opacity-90">✦</span>
+
+                <!-- Huge Crisp White Stencil Rank Letter -->
+                <div id="inner-grade-text" class="relative z-10 font-sans font-black text-7xl sm:text-8xl leading-none text-white tracking-tighter drop-shadow-[0_4px_16px_rgba(255,215,80,0.75)]">
+                  A
+                </div>
+
+                <!-- Bottom Serial & Mini Barcode on Inner Sheet -->
+                <div class="relative z-10 mt-1.5 flex items-center gap-2 bg-white/95 px-2.5 py-0.5 rounded-[2px] shadow">
+                  <div class="flex items-center gap-[1.5px] h-2.5">
+                    <span class="w-[2px] h-full bg-slate-900"></span>
+                    <span class="w-[1px] h-full bg-slate-900"></span>
+                    <span class="w-[3px] h-full bg-slate-900"></span>
+                    <span class="w-[1px] h-full bg-slate-900"></span>
+                    <span class="w-[2px] h-full bg-slate-900"></span>
+                    <span class="w-[2px] h-full bg-slate-900"></span>
+                    <span class="w-[1px] h-full bg-slate-900"></span>
+                    <span class="w-[3px] h-full bg-slate-900"></span>
+                  </div>
+                  <span id="inner-serial-code" class="text-[8px] font-mono font-black text-slate-900 tracking-wider">KUJI-0001</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===================================================
+                 TOP LAYER (.ticket-cover): OUTER ORANGE COVER SHEET
+                 Starts at clip-path: inset(0 0 0 0) -> 100% visible
+            ==================================================== -->
+            <div id="ticket-cover" class="ticket-cover">
+              <!-- Dashed White Frame -->
+              <div class="ticket-cover-dashed"></div>
+
+              <!-- Left Light-Blue Shield Pull Tab + Blue Arrow -->
+              <div id="ticket-pull-tab" class="ticket-pull-tab">
+                <svg viewBox="0 0 36 36" class="w-7 h-7 sm:w-8 sm:h-8 drop-shadow">
+                  <path d="M8 25 C8 14, 15 12, 20 12 L20 7 L31 16.5 L20 26 L20 21 C16 21, 13 22, 12 26 Z"
+                        fill="#3b66f5" stroke="#172554" stroke-width="2" stroke-linejoin="round"/>
+                </svg>
+              </div>
+
+              <!-- Center Content Area (Shifted slightly right to clear pull tab) -->
+              <div class="absolute inset-y-0 left-[23%] right-[6%] flex flex-col items-center justify-between py-4 px-2">
+                <!-- Top Official Logo Emblem -->
+                <div class="flex items-center gap-1 bg-slate-950 text-white px-2.5 py-1 rounded border border-white/80 shadow">
+                  <span class="px-1 rounded-[2px] bg-[#e60012] text-white font-black text-[10px] leading-tight">一番くじ</span>
+                  <span class="text-[10px] font-black tracking-tight text-white">제일복권</span>
+                </div>
+
+                <!-- Middle White Kuji Series Title -->
+                <div class="w-full text-center px-1">
+                  <p id="cover-series-title" class="text-white font-black text-sm sm:text-base leading-snug line-clamp-2 drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)]">
+                    드래곤볼 VS 옴니버스 비스트
+                  </p>
+                </div>
+
+                <!-- Bottom White Barcode Box -->
+                <div class="w-[82%] h-7 bg-white rounded-[3px] px-2.5 py-1 flex items-center justify-between shadow-inner">
+                  <span class="w-[3px] h-full bg-slate-900"></span>
+                  <span class="w-[1px] h-full bg-slate-900"></span>
+                  <span class="w-[4px] h-full bg-slate-900"></span>
+                  <span class="w-[2px] h-full bg-slate-900"></span>
+                  <span class="w-[1px] h-full bg-slate-900"></span>
+                  <span class="w-[3px] h-full bg-slate-900"></span>
+                  <span class="w-[2px] h-full bg-slate-900"></span>
+                  <span class="w-[4px] h-full bg-slate-900"></span>
+                  <span class="w-[1px] h-full bg-slate-900"></span>
+                  <span class="w-[2px] h-full bg-slate-900"></span>
+                  <span class="w-[3px] h-full bg-slate-900"></span>
+                  <span class="w-[1px] h-full bg-slate-900"></span>
+                  <span class="w-[3px] h-full bg-slate-900"></span>
+                  <span class="w-[2px] h-full bg-slate-900"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Moving White Paper Tear Line & Sparkle Container -->
+            <div id="tear-line" class="tear-line"></div>
+          </div>
+        </div>
+
+        <!-- Progress Counter Below Ticket: 1 / 3 -->
+        <div class="mt-4 text-center">
+          <span id="tear-progress-text" class="font-sans font-black text-2xl sm:text-[26px] text-white tracking-wider drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+            1 <span class="text-lg font-bold text-white/80">/ 1</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Bottom Two Pill Buttons Matching Kiosk Photo ('쿠폰 오픈' & '자동 오픈') -->
+      <div class="relative z-10 w-full max-w-[350px] grid grid-cols-2 gap-3.5 pt-1">
+        <button id="btn-instant-open" type="button" class="py-3.5 px-4 rounded-full btn-coupon-open font-black text-base sm:text-lg tracking-tight">
+          쿠폰 오픈
+        </button>
+        <button id="btn-open-all-batch" type="button" class="py-3.5 px-4 rounded-full btn-auto-open font-black text-base sm:text-lg tracking-tight">
+          자동 오픈
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SCREEN 5A: SINGLE PRIZE REVEAL OVERLAY (축하합니다! 결과 연출)
+    ========================================================== -->
+    <div id="reveal-overlay" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center p-4 overflow-hidden">
+      <div id="reveal-bg" class="absolute inset-0 bg-gradient-to-b from-[#0b6e38] via-[#084d27] to-[#042b16]"></div>
+      <div id="reveal-rays" class="sunburst-rays hidden"></div>
+
+      <div id="reveal-card" class="relative z-10 w-full max-w-[390px] rounded-3xl bg-white text-slate-900 border-[4px] border-yellow-400 shadow-[0_20px_60px_rgba(0,0,0,0.85)] overflow-hidden text-center p-5">
+        <div class="inline-block px-4 py-1 rounded-full bg-emerald-600 text-white font-black text-xs tracking-wider mb-2 shadow">
+          🎉 축하합니다! 🎉
+        </div>
+
+        <div id="last-one-bonus-badge" class="hidden mb-2">
+          <span class="inline-block px-3 py-1 rounded-full bg-black text-yellow-300 border-2 border-yellow-400 font-black text-xs animate-bounce">
+            ★ 라스트원상 동시 당첨! ★
+          </span>
+        </div>
+
+        <div class="flex items-center justify-center gap-2 mb-3">
+          <span id="reveal-grade-badge" class="w-12 h-12 rounded-full grade-badge-high font-display text-2xl flex items-center justify-center shrink-0">
+            A
+          </span>
+          <h2 id="reveal-grade-title" class="font-display text-3xl sm:text-4xl text-slate-900">
+            A상 당첨!
+          </h2>
+        </div>
+
+        <div id="reveal-prize-image" class="w-44 h-44 mx-auto my-2 rounded-2xl bg-gradient-to-b from-slate-100 to-slate-200 border-2 border-slate-300 flex items-center justify-center overflow-hidden shadow-inner p-2">
+        </div>
+
+        <p id="reveal-prize-name" class="text-base sm:text-lg font-black text-slate-800 mt-2 mb-4 px-2">
+          상품명
+        </p>
+
+        <button id="btn-reveal-next" type="button" class="w-full py-3.5 rounded-2xl btn-kiosk-yellow font-black text-lg">
+          다음 티켓 ➔
+        </button>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         SCREEN 5B: MULTI-TICKET SUMMARY OVERLAY (다회 뽑기 결과 요약)
+    ========================================================== -->
+    <div id="batch-summary-overlay" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="w-full max-w-[420px] max-h-[88dvh] rounded-3xl bg-gradient-to-b from-[#1a2e73] to-[#0d173d] border-[3px] border-yellow-400 text-white flex flex-col overflow-hidden shadow-2xl animate-pop-zoom">
+        <div class="px-4 py-3.5 bg-gradient-to-r from-[#ff7a29] to-[#e05200] text-center border-b-2 border-yellow-300">
+          <div class="text-xs font-black text-yellow-200">ICHIBAN KUJI RESULT</div>
+          <h3 class="font-display text-2xl text-white drop-shadow">🎉 이번 회차 당첨 결과 🎉</h3>
+        </div>
+
+        <div id="batch-summary-list" class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-2">
+          <!-- Dynamically populated results -->
+        </div>
+
+        <div class="p-3.5 bg-black/40 border-t border-white/15">
+          <button id="btn-batch-summary-done" type="button" class="w-full py-3.5 rounded-2xl btn-kiosk-yellow font-black text-lg">
+            확인 (처음으로 돌아가기)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         ADMIN / SHOP OWNER SETUP MODAL (⚙️ 설정 모달)
+    ========================================================== -->
+    <div id="modal-admin" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3">
+      <div class="w-full max-w-[500px] max-h-[90dvh] rounded-3xl bg-slate-900 border-2 border-yellow-400 text-white flex flex-col overflow-hidden shadow-2xl">
+        <div class="px-4 py-3 bg-slate-800 border-b border-slate-700 flex items-center justify-between">
+          <div>
+            <h3 class="font-black text-base text-yellow-300">⚙️ 매장주 쿠지 보드 설정</h3>
+            <p class="text-[11px] text-slate-400">쿠지 제목, 1회 가격, 등급별 상품명/이미지 URL·업로드/수량 수정 및 초기화</p>
+          </div>
+          <button id="btn-close-admin" type="button" class="w-8 h-8 rounded-full bg-slate-700 hover:bg-slate-600 text-white font-bold">✕</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-2">
+              <label class="block text-xs font-bold text-yellow-200 mb-1">쿠지 시리즈 제목 (티켓 중앙 표시)</label>
+              <input id="admin-series-title" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white text-sm font-bold focus:outline-none focus:border-yellow-400" />
+            </div>
+            <div class="col-span-1">
+              <label class="block text-xs font-bold text-yellow-200 mb-1">1회 뽑기 가격</label>
+              <input id="admin-ticket-price" type="text" placeholder="13,000원" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white text-sm font-bold focus:outline-none focus:border-yellow-400" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-admin-reset-counts" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold">
+              🔄 새 판 초기화 (수량 전체 복구)
+            </button>
+            <button id="btn-admin-add-grade" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-bold">
+              + 등급 추가
+            </button>
+            <button id="btn-admin-factory-reset" type="button" class="px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 text-xs font-bold">
+              기본 프리셋 복원
+            </button>
+          </div>
+
+          <div id="admin-prize-list" class="space-y-3"></div>
+        </div>
+
+        <div class="p-3 bg-slate-800 border-t border-slate-700">
+          <button id="btn-admin-save" type="button" class="w-full py-3 rounded-xl btn-kiosk-yellow font-black text-base">
+            저장하고 보드에 적용하기
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. SOUND ENGINE (Web Audio API - Paper Rip & Chime)
+     * ============================================================================
+     */
+    class KujiSoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        } catch (e) {}
+      }
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+      playPop(freq = 560) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.38, now + 0.08);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+      playPaperTear(intensity = 0.6) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const bufferSize = Math.floor(this.ctx.sampleRate * 0.09);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1650 + intensity * 1400, now);
+        filter.Q.value = 1.8;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.22 * Math.max(0.3, intensity), now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+      playRevealFanfare(isHighTier = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = isHighTier
+          ? [523.25, 659.25, 783.99, 1046.50, 1318.51]
+          : [587.33, 880.00];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = isHighTier ? 'triangle' : 'sine';
+          const start = now + idx * 0.07;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.linearRampToValueAtTime(0.22, start + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.65);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.68);
+        });
+      }
+    }
+
+    const sound = new KujiSoundEngine();
+
+    /**
+     * ============================================================================
+     * 2. DEFAULT SVG ARTWORK GENERATOR
+     * ============================================================================
+     */
+    function generatePrizeSVG(type, primaryColor, accentColor) {
+      if (type === 'figure') {
+        return `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <circle cx="60" cy="60" r="50" fill="${accentColor}" opacity="0.22"/>
+            <polygon points="60,8 69,34 95,22 78,46 108,56 80,68 98,94 70,82 60,110 50,82 22,94 40,68 12,56 42,46 25,22 51,34" fill="${accentColor}" opacity="0.35"/>
+            <ellipse cx="60" cy="105" rx="28" ry="6" fill="#1e293b" opacity="0.3"/>
+            <path d="M40 96 L45 58 L75 58 L80 96 Z" fill="${primaryColor}" stroke="#111827" stroke-width="2.5"/>
+            <path d="M48 58 L60 72 L72 58" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+            <rect x="44" y="73" width="32" height="6" rx="2" fill="#1d4ed8"/>
+            <polygon points="60,14 48,32 36,26 44,44 76,44 84,26 72,32" fill="${accentColor}" stroke="#111827" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="60" cy="45" r="12" fill="#fed7aa" stroke="#111827" stroke-width="2"/>
+            <path d="M53 44 L58 46 M67 44 L62 46" stroke="#111827" stroke-width="2.2" stroke-linecap="round"/>
+            <text x="60" y="114" text-anchor="middle" font-size="9" font-weight="900" fill="#1e293b">MASTERLISE</text>
+          </svg>
+        `;
+      } else if (type === 'acrylic') {
+        return `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="28" y="16" width="64" height="78" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="3"/>
+            <circle cx="60" cy="48" r="18" fill="${primaryColor}"/>
+            <path d="M42 84 C42 68, 78 68, 78 84" fill="${accentColor}"/>
+            <ellipse cx="60" cy="99" rx="34" ry="7" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+            <text x="60" y="102" text-anchor="middle" font-size="9" font-weight="900" fill="#0c4a6e">ACRYLIC</text>
+          </svg>
+        `;
+      } else if (type === 'towel') {
+        return `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="20" y="24" width="80" height="72" rx="6" fill="${primaryColor}" stroke="#1e293b" stroke-width="2.5"/>
+            <rect x="26" y="30" width="68" height="60" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="4 3"/>
+            <circle cx="60" cy="60" r="18" fill="${accentColor}"/>
+            <text x="60" y="64" text-anchor="middle" font-size="11" font-weight="900" fill="#111827">TOWEL</text>
+          </svg>
+        `;
+      } else {
+        return `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="26" y="18" width="56" height="76" rx="5" fill="${primaryColor}" stroke="#1e293b" stroke-width="2"/>
+            <rect x="38" y="26" width="56" height="76" rx="5" fill="${accentColor}" stroke="#1e293b" stroke-width="2"/>
+            <circle cx="66" cy="58" r="14" fill="#ffffff" opacity="0.85"/>
+            <text x="66" y="92" text-anchor="middle" font-size="9" font-weight="900" fill="#111827">GOODS</text>
+          </svg>
+        `;
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 3. STATE MANAGEMENT & LOCAL STORAGE
+     * ============================================================================
+     */
+    const STORAGE_KEY = 'ichiban_kuji_kiosk_v5';
+
+    const DEFAULT_CONFIG = {
+      seriesTitle: '드래곤볼 VS 옴니버스 비스트',
+      ticketPrice: '13,000원',
+      prizes: [
+        { id: 'p_a', grade: 'A', name: '손오반 비스트 MASTERLISE 피규어', total: 2, remaining: 2, highTier: true, artType: 'figure', color1: '#6d28d9', color2: '#e2e8f0', customImg: '' },
+        { id: 'p_b', grade: 'B', name: '오렌지 피콜로 MASTERLISE 피규어', total: 2, remaining: 2, highTier: true, artType: 'figure', color1: '#ea580c', color2: '#65a30d', customImg: '' },
+        { id: 'p_c', grade: 'C', name: '셀 맥스 MASTERLISE 피규어', total: 2, remaining: 2, highTier: true, artType: 'figure', color1: '#dc2626', color2: '#16a34a', customImg: '' },
+        { id: 'p_d', grade: 'D', name: '초사이어인 오천크스 피규어', total: 2, remaining: 2, highTier: false, artType: 'figure', color1: '#1e293b', color2: '#facc15', customImg: '' },
+        { id: 'p_e', grade: 'E', name: '오천크스 고스트 탱크 머그컵', total: 14, remaining: 14, highTier: false, artType: 'acrylic', color1: '#2563eb', color2: '#38bdf8', customImg: '' },
+        { id: 'p_f', grade: 'F', name: '레이어 비주얼 타월 컬렉션', total: 18, remaining: 18, highTier: false, artType: 'towel', color1: '#ea580c', color2: '#fde047', customImg: '' },
+        { id: 'p_g', grade: 'G', name: '아크릴 스탠드 컬렉션', total: 20, remaining: 20, highTier: false, artType: 'acrylic', color1: '#0284c7', color2: '#bae6fd', customImg: '' },
+        { id: 'p_h', grade: 'H', name: '클리어파일 & 메탈릭 스티커', total: 20, remaining: 20, highTier: false, artType: 'file', color1: '#059669', color2: '#fde047', customImg: '' }
+      ],
+      lastOnePrize: {
+        grade: 'LAST ONE',
+        name: '손오반 비스트 라스트원 Ver.',
+        artType: 'figure',
+        color1: '#111827',
+        color2: '#ffd400',
+        customImg: ''
+      }
+    };
+
+    const state = {
+      config: null,
+      ticketPool: [],
+      selectedQty: 1,
+      pickedTicketIndices: [],
+      currentTearIndex: 0,
+      tearProgress: 0, // 0 to 100 (%)
+      isTicketOpened: false,
+      tearAnimFrameId: null,
+      sessionResults: [],
+      autoOpenTimer: null
+    };
+
+    function buildTicketPoolFromConfig(config) {
+      const pool = [];
+      let idx = 0;
+      config.prizes.forEach(prize => {
+        const rem = Math.max(0, Number(prize.remaining) || 0);
+        const tot = Math.max(rem, Number(prize.total) || rem);
+        const drawnCount = tot - rem;
+        for (let i = 0; i < rem; i++) {
+          pool.push({ index: idx++, prizeId: prize.id, drawn: false });
+        }
+        for (let i = 0; i < drawnCount; i++) {
+          pool.push({ index: idx++, prizeId: prize.id, drawn: true });
+        }
+      });
+
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmpId = pool[i].prizeId;
+        pool[i].prizeId = pool[j].prizeId;
+        pool[j].prizeId = tmpId;
+
+        const tmpDrawn = pool[i].drawn;
+        pool[i].drawn = pool[j].drawn;
+        pool[j].drawn = tmpDrawn;
+      }
+      return pool;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.config && Array.isArray(parsed.ticketPool) && parsed.ticketPool.length > 0) {
+            state.config = parsed.config;
+            if (!state.config.ticketPrice) state.config.ticketPrice = '13,000원';
+            state.ticketPool = parsed.ticketPool;
+            syncRemainingFromPool();
+            return;
+          }
+        }
+      } catch (e) {}
+      state.config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+      state.ticketPool = buildTicketPoolFromConfig(state.config);
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          config: state.config,
+          ticketPool: state.ticketPool
+        }));
+      } catch (e) {}
+    }
+
+    function syncRemainingFromPool() {
+      const counts = {};
+      state.config.prizes.forEach(p => { counts[p.id] = 0; });
+      state.ticketPool.forEach(t => {
+        if (!t.drawn && counts[t.prizeId] !== undefined) {
+          counts[t.prizeId]++;
+        }
+      });
+      state.config.prizes.forEach(p => {
+        p.remaining = counts[p.id] || 0;
+      });
+    }
+
+    function getTotalRemaining() {
+      return state.ticketPool.filter(t => !t.drawn).length;
+    }
+
+    function getTotalCapacity() {
+      return state.ticketPool.length;
+    }
+
+    /**
+     * ============================================================================
+     * 4. SCREEN NAVIGATION & SCREEN 1 RENDERING
+     * ============================================================================
+     */
+    function showScreen(screenId) {
+      ['screen-board', 'screen-select', 'screen-tear'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          if (id === screenId) el.classList.remove('hidden');
+          else el.classList.add('hidden');
+        }
+      });
+    }
+
+    function renderBoard() {
+      syncRemainingFromPool();
+      const totalRem = getTotalRemaining();
+      const totalCap = getTotalCapacity();
+
+      document.getElementById('board-series-title').textContent = state.config.seriesTitle;
+      document.getElementById('board-ticket-price').textContent = `1회 ${state.config.ticketPrice || '13,000원'}`;
+      document.getElementById('header-remaining-count').textContent = totalRem;
+      document.getElementById('header-total-count').textContent = totalCap;
+
+      const grid = document.getElementById('prize-grid');
+      grid.innerHTML = '';
+
+      state.config.prizes.forEach(prize => {
+        const isSoldOut = prize.remaining <= 0;
+        const badgeClass = prize.highTier ? 'grade-badge-high' : 'grade-badge';
+        const artHtml = prize.customImg
+          ? `<img src="${prize.customImg}" alt="${prize.name}" onerror="this.style.display='none'" class="w-full h-full object-contain" />`
+          : generatePrizeSVG(prize.artType, prize.color1, prize.color2);
+
+        const maxBlocks = Math.min(prize.total, 15);
+        const activeBlocks = prize.total > 0 ? Math.round((prize.remaining / prize.total) * maxBlocks) : 0;
+        let pipsHtml = '';
+        for (let i = 0; i < maxBlocks; i++) {
+          const filled = i < activeBlocks;
+          const color = filled
+            ? (prize.highTier ? 'bg-[#ff6a13] border-[#ff9a59]' : 'bg-amber-400 border-amber-200')
+            : 'bg-slate-200 border-slate-300';
+          pipsHtml += `<span class="h-2 flex-1 rounded-[2px] border ${color}"></span>`;
+        }
+
+        const card = document.createElement('div');
+        card.className = `relative rounded-2xl bg-white text-slate-900 p-2 pl-4 shadow-md border-2 ${prize.highTier && !isSoldOut ? 'border-amber-400' : 'border-slate-200'} flex flex-col justify-between transition active:scale-[0.98] ${isSoldOut ? 'opacity-60' : ''}`;
+        card.innerHTML = `
+          <div class="absolute -left-1.5 top-2 w-7 h-7 rounded-full ${badgeClass} font-display text-sm flex items-center justify-center z-10">
+            ${prize.grade}
+          </div>
+          <div class="flex items-center gap-2 min-h-[56px]">
+            <div class="w-14 h-14 shrink-0 rounded-xl bg-slate-50 border border-slate-200 p-1 flex items-center justify-center overflow-hidden">
+              ${artHtml}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-[10px] font-black text-[#e05200] leading-none mb-0.5">${prize.grade}상</div>
+              <div class="text-xs font-black text-slate-800 leading-tight line-clamp-2">${prize.name}</div>
+            </div>
+          </div>
+          <div class="mt-1.5 pt-1 border-t border-slate-100">
+            <div class="flex items-center justify-between text-[10px] font-extrabold text-slate-500 mb-1">
+              <span>남은 수량</span>
+              <span class="${isSoldOut ? 'text-rose-600' : 'text-slate-900'}">${prize.remaining} / ${prize.total}</span>
+            </div>
+            <div class="flex gap-[2px] w-full">${pipsHtml}</div>
+          </div>
+          ${isSoldOut ? `
+            <div class="absolute inset-0 rounded-2xl bg-slate-900/55 flex items-center justify-center z-20">
+              <span class="px-3 py-1 rounded-full bg-rose-600 text-white font-black text-xs border border-white shadow -rotate-6">SOLD OUT</span>
+            </div>
+          ` : ''}
+        `;
+        grid.appendChild(card);
+      });
+
+      // Last One Prize Card
+      const lo = state.config.lastOnePrize;
+      const loArt = lo.customImg
+        ? `<img src="${lo.customImg}" alt="${lo.name}" onerror="this.style.display='none'" class="w-full h-full object-contain" />`
+        : generatePrizeSVG(lo.artType, lo.color1, lo.color2);
+
+      const loCard = document.createElement('div');
+      loCard.className = `relative rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-black text-white p-2 pl-4 shadow-md border-2 border-yellow-400 flex flex-col justify-between ${totalRem === 0 ? 'opacity-65' : ''}`;
+      loCard.innerHTML = `
+        <div class="absolute -left-1.5 top-2 w-7 h-7 rounded-full grade-badge-last font-display text-base flex items-center justify-center z-10">!</div>
+        <div class="flex items-center gap-2 min-h-[56px]">
+          <div class="w-14 h-14 shrink-0 rounded-xl bg-white/10 border border-yellow-400/40 p-1 flex items-center justify-center overflow-hidden">
+            ${loArt}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[10px] font-black text-yellow-300 leading-none mb-0.5">LAST ONE상</div>
+            <div class="text-xs font-bold text-white leading-tight line-clamp-2">${lo.name}</div>
+          </div>
+        </div>
+        <div class="mt-1.5 pt-1 border-t border-white/15 flex items-center justify-between text-[10px] font-bold text-yellow-200">
+          <span>마지막 1장 뽑기 시 증정</span>
+          <span class="px-1.5 rounded bg-yellow-400 text-slate-950 font-black">LAST</span>
+        </div>
+      `;
+      grid.appendChild(loCard);
+
+      const soldOutBanner = document.getElementById('sold-out-banner');
+      const buyBtn = document.getElementById('btn-start-purchase');
+      if (totalRem === 0) {
+        soldOutBanner.classList.remove('hidden');
+        buyBtn.disabled = true;
+        buyBtn.classList.remove('animate-pulse-glow');
+      } else {
+        soldOutBanner.classList.add('hidden');
+        buyBtn.disabled = false;
+        buyBtn.classList.add('animate-pulse-glow');
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 5. SCREEN 2: QUANTITY SELECTION MODAL
+     * ============================================================================
+     */
+    function openQuantityModal() {
+      const maxRem = getTotalRemaining();
+      if (maxRem <= 0) return;
+      sound.playPop(520);
+      state.selectedQty = 1;
+      document.getElementById('modal-max-tickets').textContent = maxRem;
+      document.getElementById('selected-qty-display').textContent = state.selectedQty;
+      document.getElementById('modal-quantity').classList.remove('hidden');
+    }
+
+    function updateSelectedQty(newQty) {
+      const maxRem = getTotalRemaining();
+      state.selectedQty = Math.max(1, Math.min(maxRem, newQty));
+      document.getElementById('selected-qty-display').textContent = state.selectedQty;
+      sound.playPop(480 + state.selectedQty * 15);
+    }
+
+    /**
+     * ============================================================================
+     * 6. SCREEN 3: TICKET SELECTION BOARD
+     * ============================================================================
+     */
+    function enterTicketSelectionScreen() {
+      document.getElementById('modal-quantity').classList.add('hidden');
+      state.pickedTicketIndices = [];
+      showScreen('screen-select');
+      renderTicketGrid();
+    }
+
+    function renderTicketGrid() {
+      const grid = document.getElementById('ticket-stubs-grid');
+      grid.innerHTML = '';
+
+      document.getElementById('target-pick-count').textContent = state.selectedQty;
+      updatePickedStatusUI();
+
+      state.ticketPool.forEach((ticket, idx) => {
+        const pickOrder = state.pickedTicketIndices.indexOf(idx);
+        const isPicked = pickOrder !== -1;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `kuji-ticket-btn relative aspect-[1.35/1] p-0.5 ${ticket.drawn ? 'drawn' : ''} ${isPicked ? 'selected' : ''}`;
+        btn.innerHTML = `
+          <div class="kuji-mini-ticket w-full h-full flex items-center justify-end pr-1.5">
+            <div class="kuji-mini-tab">
+              <span class="text-[8px] font-black text-[#3b66f5]">➡</span>
+            </div>
+            <div class="w-[64%] flex flex-col items-center justify-center">
+              <span class="px-1 rounded-[2px] bg-white text-[#e60012] text-[6px] font-black leading-tight border border-black/30">一番くじ</span>
+              <span class="text-[9px] font-black text-white drop-shadow leading-tight my-0.5">#${String(idx + 1).padStart(2, '0')}</span>
+              <span class="w-4/5 h-1.5 bg-white rounded-[1px] block opacity-90"></span>
+            </div>
+          </div>
+          ${isPicked ? `
+            <span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-yellow-300 border-2 border-slate-950 text-slate-950 font-black text-[10px] flex items-center justify-center shadow z-20">
+              ${pickOrder + 1}
+            </span>
+          ` : ''}
+        `;
+
+        if (!ticket.drawn) {
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleTicketPick(idx);
+          });
+        }
+
+        grid.appendChild(btn);
+      });
+    }
+
+    function toggleTicketPick(idx) {
+      const existingPos = state.pickedTicketIndices.indexOf(idx);
+      if (existingPos !== -1) {
+        state.pickedTicketIndices.splice(existingPos, 1);
+        sound.playPop(420);
+      } else {
+        if (state.pickedTicketIndices.length >= state.selectedQty) {
+          state.pickedTicketIndices.shift();
+        }
+        state.pickedTicketIndices.push(idx);
+        sound.playPop(640);
+      }
+      renderTicketGrid();
+    }
+
+    function updatePickedStatusUI() {
+      const count = state.pickedTicketIndices.length;
+      const target = state.selectedQty;
+      document.getElementById('picked-count').textContent = count;
+
+      const startBtn = document.getElementById('btn-begin-tear');
+      startBtn.textContent = `뽑기 시작 (${count} / ${target}장)`;
+
+      if (count === target && target > 0) {
+        startBtn.disabled = false;
+        startBtn.removeAttribute('disabled');
+        startBtn.classList.add('animate-pulse-glow');
+      } else {
+        startBtn.disabled = true;
+        startBtn.setAttribute('disabled', 'true');
+        startBtn.classList.remove('animate-pulse-glow');
+      }
+    }
+
+    function randomPickTickets() {
+      const available = state.ticketPool
+        .filter(t => !t.drawn)
+        .map(t => t.index);
+
+      for (let i = available.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [available[i], available[j]] = [available[j], available[i]];
+      }
+
+      state.pickedTicketIndices = available.slice(0, state.selectedQty);
+      sound.playPop(680);
+      renderTicketGrid();
+    }
+
+    /**
+     * ============================================================================
+     * 7. SCREEN 4: DUAL-LAYER CLIP-PATH TEARING MECHANISM
+     * ============================================================================
+     */
+    let isDraggingTear = false;
+    let lastTearSoundProgress = 0;
+    let lastSparkProgress = 0;
+
+    function applyTearProgress(progressPct) {
+      const p = Math.max(0, Math.min(100, progressPct));
+      state.tearProgress = p;
+
+      const coverEl = document.getElementById('ticket-cover');
+      const innerEl = document.getElementById('ticket-inner');
+      const tearLineEl = document.getElementById('tear-line');
+
+      if (coverEl) {
+        // Left side of orange cover sheet tears away up to P%
+        coverEl.style.clipPath = `inset(0 0 0 ${p}%)`;
+      }
+      if (innerEl) {
+        // Left side of inner winning sheet reveals up to P%
+        innerEl.style.clipPath = `inset(0 ${100 - p}% 0 0)`;
+      }
+      if (tearLineEl) {
+        if (p > 0.5 && p < 99.5) {
+          tearLineEl.style.opacity = '1';
+          tearLineEl.style.left = `${p}%`;
+        } else {
+          tearLineEl.style.opacity = '0';
+        }
+      }
+    }
+
+    function spawnTearSparks(progressPct) {
+      const stage = document.getElementById('ticket-stage');
+      if (!stage) return;
+      const stageRect = stage.getBoundingClientRect();
+      const x = (progressPct / 100) * stageRect.width;
+
+      for (let i = 0; i < 3; i++) {
+        const spark = document.createElement('span');
+        spark.className = 'tear-spark';
+        const y = Math.random() * stageRect.height;
+        const dx = (Math.random() - 0.3) * 36;
+        const dy = (Math.random() - 0.5) * 44;
+        spark.style.left = `${x}px`;
+        spark.style.top = `${y}px`;
+        spark.style.setProperty('--dx', `${dx}px`);
+        spark.style.setProperty('--dy', `${dy}px`);
+        stage.appendChild(spark);
+        setTimeout(() => spark.remove(), 460);
+      }
+    }
+
+    function beginTearingSequence() {
+      if (state.pickedTicketIndices.length !== state.selectedQty) return;
+      sound.playPop(720);
+      state.currentTearIndex = 0;
+      state.sessionResults = [];
+      showScreen('screen-tear');
+      prepareCurrentTicketToTear();
+    }
+
+    function prepareCurrentTicketToTear() {
+      if (state.tearAnimFrameId) {
+        cancelAnimationFrame(state.tearAnimFrameId);
+        state.tearAnimFrameId = null;
+      }
+
+      state.isTicketOpened = false;
+      isDraggingTear = false;
+      lastTearSoundProgress = 0;
+      lastSparkProgress = 0;
+
+      // 1. Force 0% tear progress immediately so .ticket-inner is 100% clipped (inset(0 100% 0 0))
+      applyTearProgress(0);
+
+      // 2. Update current batch counter (e.g., 1 / 3)
+      const totalBatch = state.pickedTicketIndices.length;
+      const currentNum = state.currentTearIndex + 1;
+      document.getElementById('tear-progress-text').innerHTML = `${currentNum} <span class="text-lg font-bold text-white/80">/ ${totalBatch}</span>`;
+
+      // 3. Populate cover & inner ticket text safely while inner is clipped out
+      const poolIdx = state.pickedTicketIndices[state.currentTearIndex];
+      const ticketObj = state.ticketPool[poolIdx];
+      const prize = state.config.prizes.find(p => p.id === ticketObj.prizeId) || state.config.prizes[0];
+
+      // Check if this specific ticket will trigger LAST ONE (when it's the final remaining ticket in the entire pool)
+      const remainingBeforeThis = getTotalRemaining();
+      const willWinLastOne = (remainingBeforeThis === 1);
+
+      document.getElementById('cover-series-title').textContent = state.config.seriesTitle;
+      document.getElementById('inner-series-subtitle').textContent = state.config.seriesTitle;
+
+      const innerGradeEl = document.getElementById('inner-grade-text');
+      if (willWinLastOne) {
+        innerGradeEl.textContent = `${prize.grade} + LAST`;
+        innerGradeEl.className = 'relative z-10 font-sans font-black text-4xl sm:text-5xl leading-none text-yellow-300 tracking-tighter drop-shadow-[0_4px_16px_rgba(255,215,80,0.85)]';
+      } else {
+        innerGradeEl.textContent = prize.grade;
+        innerGradeEl.className = 'relative z-10 font-sans font-black text-7xl sm:text-8xl leading-none text-white tracking-tighter drop-shadow-[0_4px_16px_rgba(255,215,80,0.75)]';
+      }
+
+      document.getElementById('inner-serial-code').textContent = `KUJI-${String(poolIdx + 1).padStart(4, '0')}`;
+    }
+
+    function handleTearMove(clientX) {
+      if (!isDraggingTear || state.isTicketOpened) return;
+      const stage = document.getElementById('ticket-stage');
+      if (!stage) return;
+
+      const rect = stage.getBoundingClientRect();
+      const relX = Math.max(0, Math.min(rect.width, clientX - rect.left));
+      const pct = (relX / rect.width) * 100;
+
+      if (pct > state.tearProgress) {
+        applyTearProgress(pct);
+
+        if (pct - lastTearSoundProgress > 8) {
+          sound.playPaperTear(pct / 100);
+          lastTearSoundProgress = pct;
+        }
+        if (pct - lastSparkProgress > 6) {
+          spawnTearSparks(pct);
+          lastSparkProgress = pct;
+        }
+      }
+
+      // Auto-complete open once dragged past 55%
+      if (state.tearProgress >= 55) {
+        completeTicketOpen(true);
+      }
+    }
+
+    function completeTicketOpen(showCelebrateAfter = true) {
+      if (state.isTicketOpened) return;
+      state.isTicketOpened = true;
+      isDraggingTear = false;
+      sound.playPaperTear(1.0);
+
+      const startP = Math.max(4, state.tearProgress);
+      const duration = 260;
+      const startTime = performance.now();
+
+      function animateStep(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(1, elapsed / duration);
+        // Ease-out cubic
+        const eased = 1 - Math.pow(1 - t, 3);
+        const currentP = startP + (100 - startP) * eased;
+
+        applyTearProgress(currentP);
+        if (currentP - lastSparkProgress > 12 && currentP < 98) {
+          spawnTearSparks(currentP);
+          lastSparkProgress = currentP;
+        }
+
+        if (t < 1) {
+          state.tearAnimFrameId = requestAnimationFrame(animateStep);
+        } else {
+          state.tearAnimFrameId = null;
+          applyTearProgress(100);
+          if (showCelebrateAfter) {
+            setTimeout(triggerPrizeCelebration, 450);
+          }
+        }
+      }
+
+      state.tearAnimFrameId = requestAnimationFrame(animateStep);
+    }
+
+    function triggerPrizeCelebration() {
+      const poolIdx = state.pickedTicketIndices[state.currentTearIndex];
+      const ticketObj = state.ticketPool[poolIdx];
+
+      if (!ticketObj.drawn) {
+        ticketObj.drawn = true;
+        syncRemainingFromPool();
+        saveState();
+      }
+
+      const isLastOneWon = (getTotalRemaining() === 0);
+      const prize = state.config.prizes.find(p => p.id === ticketObj.prizeId) || state.config.prizes[0];
+      const isHighTier = prize.highTier || isLastOneWon;
+
+      state.sessionResults.push({ prize, isLastOneWon });
+      sound.playRevealFanfare(isHighTier);
+
+      const overlay = document.getElementById('reveal-overlay');
+      const bg = document.getElementById('reveal-bg');
+      const rays = document.getElementById('reveal-rays');
+      const lastOneBadge = document.getElementById('last-one-bonus-badge');
+      const gradeBadge = document.getElementById('reveal-grade-badge');
+      const gradeTitle = document.getElementById('reveal-grade-title');
+      const imageContainer = document.getElementById('reveal-prize-image');
+      const prizeNameEl = document.getElementById('reveal-prize-name');
+      const nextBtn = document.getElementById('btn-reveal-next');
+      const revealCard = document.getElementById('reveal-card');
+
+      if (isHighTier) {
+        bg.className = 'absolute inset-0 bg-gradient-to-b from-[#0f8a44] via-[#085c2c] to-[#032913]';
+        rays.classList.remove('hidden');
+        gradeBadge.className = 'w-12 h-12 rounded-full grade-badge-high font-display text-2xl flex items-center justify-center shrink-0';
+      } else {
+        bg.className = 'absolute inset-0 bg-gradient-to-b from-[#137a43] via-[#0b522c] to-[#052b17]';
+        rays.classList.add('hidden');
+        gradeBadge.className = 'w-12 h-12 rounded-full grade-badge font-display text-2xl flex items-center justify-center shrink-0';
+      }
+
+      if (isLastOneWon) lastOneBadge.classList.remove('hidden');
+      else lastOneBadge.classList.add('hidden');
+
+      gradeBadge.textContent = prize.grade;
+      gradeTitle.textContent = `${prize.grade}상 당첨!`;
+
+      const displayPrize = isLastOneWon ? state.config.lastOnePrize : prize;
+      imageContainer.innerHTML = displayPrize.customImg
+        ? `<img src="${displayPrize.customImg}" alt="${displayPrize.name}" onerror="this.style.display='none'" class="w-full h-full object-contain" />`
+        : generatePrizeSVG(displayPrize.artType, displayPrize.color1, displayPrize.color2);
+
+      prizeNameEl.textContent = isLastOneWon
+        ? `${prize.name} + ${state.config.lastOnePrize.name}`
+        : prize.name;
+
+      const hasMore = (state.currentTearIndex + 1) < state.pickedTicketIndices.length;
+      nextBtn.textContent = hasMore
+        ? `다음 티켓 (${state.currentTearIndex + 2} / ${state.pickedTicketIndices.length}) ➔`
+        : (state.sessionResults.length > 1 ? '전체 당첨 요약 보기 ➔' : '처음으로 돌아가기');
+
+      revealCard.classList.remove('animate-pop-zoom');
+      void revealCard.offsetWidth;
+      revealCard.classList.add('animate-pop-zoom');
+
+      overlay.classList.remove('hidden');
+    }
+
+    function handleRevealNextClick() {
+      sound.playPop(580);
+      applyTearProgress(0);
+      document.getElementById('reveal-overlay').classList.add('hidden');
+
+      state.currentTearIndex++;
+      if (state.currentTearIndex < state.pickedTicketIndices.length) {
+        prepareCurrentTicketToTear();
+      } else if (state.sessionResults.length > 1) {
+        showBatchSummaryModal();
+      } else {
+        renderBoard();
+        showScreen('screen-board');
+      }
+    }
+
+    function autoOpenRemainingInSequence() {
+      if (state.autoOpenTimer) return;
+      sound.playPaperTear(1.0);
+
+      const stepAutoOpen = () => {
+        if (state.currentTearIndex >= state.pickedTicketIndices.length) {
+          state.autoOpenTimer = null;
+          applyTearProgress(0);
+          document.getElementById('reveal-overlay').classList.add('hidden');
+          if (state.sessionResults.length > 1) {
+            showBatchSummaryModal();
+          } else {
+            renderBoard();
+            showScreen('screen-board');
+          }
+          return;
+        }
+
+        // Smoothly tear open current ticket to 100%
+        completeTicketOpen(false);
+
+        const poolIdx = state.pickedTicketIndices[state.currentTearIndex];
+        const ticketObj = state.ticketPool[poolIdx];
+        if (!ticketObj.drawn) {
+          ticketObj.drawn = true;
+          syncRemainingFromPool();
+          saveState();
+          const isLastOneWon = (getTotalRemaining() === 0);
+          const prize = state.config.prizes.find(p => p.id === ticketObj.prizeId) || state.config.prizes[0];
+          state.sessionResults.push({ prize, isLastOneWon });
+          sound.playRevealFanfare(prize.highTier || isLastOneWon);
+        }
+
+        state.currentTearIndex++;
+        if (state.currentTearIndex < state.pickedTicketIndices.length) {
+          state.autoOpenTimer = setTimeout(() => {
+            prepareCurrentTicketToTear();
+            state.autoOpenTimer = setTimeout(stepAutoOpen, 220);
+          }, 580);
+        } else {
+          state.autoOpenTimer = setTimeout(() => {
+            state.autoOpenTimer = null;
+            if (state.sessionResults.length > 1) {
+              applyTearProgress(0);
+              showBatchSummaryModal();
+            } else {
+              state.currentTearIndex = 0;
+              state.sessionResults = [];
+              triggerPrizeCelebration();
+            }
+          }, 600);
+        }
+      };
+
+      stepAutoOpen();
+    }
+
+    function showBatchSummaryModal() {
+      const list = document.getElementById('batch-summary-list');
+      list.innerHTML = '';
+
+      state.sessionResults.forEach((item) => {
+        const { prize, isLastOneWon } = item;
+        const badgeClass = prize.highTier ? 'grade-badge-high' : 'grade-badge';
+        const artHtml = prize.customImg
+          ? `<img src="${prize.customImg}" alt="${prize.name}" onerror="this.style.display='none'" class="w-full h-full object-contain" />`
+          : generatePrizeSVG(prize.artType, prize.color1, prize.color2);
+
+        const row = document.createElement('div');
+        row.className = `flex items-center gap-3 p-2.5 rounded-2xl ${prize.highTier ? 'bg-amber-500/25 border border-yellow-400' : 'bg-white/10 border border-white/10'}`;
+        row.innerHTML = `
+          <div class="w-9 h-9 rounded-full ${badgeClass} font-display text-base flex items-center justify-center shrink-0">
+            ${prize.grade}
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-white p-1 shrink-0 overflow-hidden">
+            ${artHtml}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-black text-yellow-300">${prize.grade}상 당첨</div>
+            <div class="text-sm font-bold text-white truncate">${prize.name}</div>
+            ${isLastOneWon ? `<div class="text-[11px] font-black text-amber-300">★ LAST ONE상 추가 증정!</div>` : ''}
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      document.getElementById('batch-summary-overlay').classList.remove('hidden');
+    }
+
+    /**
+     * ============================================================================
+     * 8. ADMIN SETTINGS MODAL
+     * ============================================================================
+     */
+    let draftConfig = null;
+
+    function openAdminModal() {
+      sound.playPop(500);
+      draftConfig = JSON.parse(JSON.stringify(state.config));
+      document.getElementById('admin-series-title').value = draftConfig.seriesTitle;
+      document.getElementById('admin-ticket-price').value = draftConfig.ticketPrice || '13,000원';
+      renderAdminPrizeList();
+      document.getElementById('modal-admin').classList.remove('hidden');
+    }
+
+    function renderAdminPrizeList() {
+      const list = document.getElementById('admin-prize-list');
+      list.innerHTML = '';
+
+      draftConfig.prizes.forEach((prize, index) => {
+        const row = document.createElement('div');
+        row.className = 'p-3 rounded-2xl bg-slate-800 border border-slate-700 space-y-2';
+        row.innerHTML = `
+          <div class="flex items-center gap-2">
+            <input data-idx="${index}" data-field="grade" type="text" value="${prize.grade}" maxlength="3"
+              class="w-12 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-center font-black text-yellow-300 text-sm" />
+            <input data-idx="${index}" data-field="name" type="text" value="${prize.name}"
+              class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white text-xs font-bold" />
+            <button type="button" data-remove="${index}" class="px-2 py-1 rounded-lg bg-rose-900/70 hover:bg-rose-700 text-rose-200 text-xs font-bold">삭제</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 items-center text-xs">
+            <div>
+              <label class="text-[10px] text-slate-400 block">전체 수량</label>
+              <input data-idx="${index}" data-field="total" type="number" min="1" max="100" value="${prize.total}"
+                class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-600 text-white font-bold" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400 block">남은 수량</label>
+              <input data-idx="${index}" data-field="remaining" type="number" min="0" max="100" value="${prize.remaining}"
+                class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-600 text-yellow-300 font-bold" />
+            </div>
+            <div class="flex flex-col items-end justify-end">
+              <label class="flex items-center gap-1 text-[11px] font-bold text-amber-300 cursor-pointer mt-3">
+                <input data-idx="${index}" data-field="highTier" type="checkbox" ${prize.highTier ? 'checked' : ''} class="accent-yellow-400" />
+                상위 연출
+              </label>
+            </div>
+          </div>
+          <div class="space-y-1.5 pt-1 border-t border-slate-700/70">
+            <input data-idx="${index}" data-field="customImg" type="text" value="${prize.customImg && !prize.customImg.startsWith('data:') ? prize.customImg : ''}"
+              placeholder="상품 이미지 URL 입력 (선택)"
+              class="w-full px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-600 text-[11px] text-slate-200" />
+            <div class="flex items-center justify-between">
+              <label class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-[11px] font-bold text-white cursor-pointer">
+                📷 이미지 파일 업로드
+                <input data-upload="${index}" type="file" accept="image/*" class="hidden" />
+              </label>
+              ${prize.customImg
+                ? `<button type="button" data-clear-img="${index}" class="text-[11px] text-rose-400 underline">기본 일러스트 복원</button>`
+                : `<span class="text-[10px] text-slate-400">기본 일러스트 사용 중</span>`
+              }
+            </div>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      list.querySelectorAll('input[data-field]').forEach(input => {
+        input.addEventListener('change', (e) => {
+          const idx = Number(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          if (field === 'highTier') {
+            draftConfig.prizes[idx][field] = e.target.checked;
+          } else if (field === 'total' || field === 'remaining') {
+            const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+            draftConfig.prizes[idx][field] = val;
+            if (field === 'total' && draftConfig.prizes[idx].remaining > val) {
+              draftConfig.prizes[idx].remaining = val;
+            }
+          } else {
+            draftConfig.prizes[idx][field] = e.target.value.trim();
+          }
+        });
+      });
+
+      list.querySelectorAll('button[data-remove]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = Number(e.target.dataset.remove);
+          if (draftConfig.prizes.length <= 1) return;
+          draftConfig.prizes.splice(idx, 1);
+          renderAdminPrizeList();
+        });
+      });
+
+      list.querySelectorAll('input[data-upload]').forEach(fileInput => {
+        fileInput.addEventListener('change', (e) => {
+          const idx = Number(e.target.dataset.upload);
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            draftConfig.prizes[idx].customImg = ev.target.result;
+            renderAdminPrizeList();
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+
+      list.querySelectorAll('button[data-clear-img]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = Number(e.target.dataset.clearImg);
+          draftConfig.prizes[idx].customImg = '';
+          renderAdminPrizeList();
+        });
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 9. INITIALIZATION & EVENT BINDINGS
+     * ============================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderBoard();
+
+      document.getElementById('btn-toggle-sound').addEventListener('click', (e) => {
+        const muted = sound.toggleMute();
+        e.currentTarget.textContent = muted ? '🔇' : '🔊';
+      });
+      document.getElementById('btn-open-admin').addEventListener('click', openAdminModal);
+
+      // Screen 1 -> Screen 2
+      document.getElementById('prize-grid').addEventListener('click', openQuantityModal);
+      document.getElementById('btn-start-purchase').addEventListener('click', openQuantityModal);
+
+      document.getElementById('btn-reset-all-soldout').addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.config.prizes.forEach(p => { p.remaining = p.total; });
+        state.ticketPool = buildTicketPoolFromConfig(state.config);
+        saveState();
+        renderBoard();
+        sound.playRevealFanfare(false);
+      });
+
+      // Screen 2 controls
+      document.getElementById('btn-qty-minus').addEventListener('click', () => updateSelectedQty(state.selectedQty - 1));
+      document.getElementById('btn-qty-plus').addEventListener('click', () => updateSelectedQty(state.selectedQty + 1));
+      document.querySelectorAll('.qty-preset').forEach(btn => {
+        btn.addEventListener('click', () => updateSelectedQty(Number(btn.dataset.preset)));
+      });
+      document.getElementById('btn-qty-cancel').addEventListener('click', () => {
+        sound.playPop(400);
+        document.getElementById('modal-quantity').classList.add('hidden');
+      });
+      document.getElementById('btn-qty-confirm').addEventListener('click', enterTicketSelectionScreen);
+
+      // Screen 3 controls
+      document.getElementById('btn-random-pick').addEventListener('click', randomPickTickets);
+      document.getElementById('btn-back-to-board').addEventListener('click', () => {
+        sound.playPop(400);
+        showScreen('screen-board');
+      });
+      document.getElementById('btn-begin-tear').addEventListener('click', beginTearingSequence);
+
+      // Screen 4 Dual-Layer Swipe-to-Tear (Pointer + Touch + Mouse)
+      const ticketStage = document.getElementById('ticket-stage');
+      let dragStartX = 0;
+      let dragMoved = false;
+
+      ticketStage.addEventListener('pointerdown', (e) => {
+        if (state.isTicketOpened || state.autoOpenTimer) return;
+        isDraggingTear = true;
+        dragStartX = e.clientX;
+        dragMoved = false;
+        try { ticketStage.setPointerCapture(e.pointerId); } catch (err) {}
+        handleTearMove(e.clientX);
+      });
+
+      ticketStage.addEventListener('pointermove', (e) => {
+        if (!isDraggingTear) return;
+        if (Math.abs(e.clientX - dragStartX) > 6) dragMoved = true;
+        handleTearMove(e.clientX);
+      });
+
+      const endDrag = () => {
+        if (isDraggingTear && !dragMoved && !state.isTicketOpened) {
+          completeTicketOpen(true);
+        }
+        isDraggingTear = false;
+      };
+      ticketStage.addEventListener('pointerup', endDrag);
+      ticketStage.addEventListener('pointercancel', () => { isDraggingTear = false; });
+
+      // Bottom Pill Buttons: '쿠폰 오픈' & '자동 오픈'
+      document.getElementById('btn-instant-open').addEventListener('click', () => {
+        if (!state.autoOpenTimer) completeTicketOpen(true);
+      });
+      document.getElementById('btn-open-all-batch').addEventListener('click', autoOpenRemainingInSequence);
+
+      document.getElementById('btn-reveal-next').addEventListener('click', handleRevealNextClick);
+
+      document.getElementById('btn-batch-summary-done').addEventListener('click', () => {
+        sound.playPop(540);
+        document.getElementById('batch-summary-overlay').classList.add('hidden');
+        renderBoard();
+        showScreen('screen-board');
+      });
+
+      // Admin Modal controls
+      document.getElementById('btn-close-admin').addEventListener('click', () => {
+        document.getElementById('modal-admin').classList.add('hidden');
+      });
+      document.getElementById('btn-admin-reset-counts').addEventListener('click', () => {
+        draftConfig.prizes.forEach(p => { p.remaining = p.total; });
+        renderAdminPrizeList();
+        sound.playPop(620);
+      });
+      document.getElementById('btn-admin-add-grade').addEventListener('click', () => {
+        const nextChar = String.fromCharCode(65 + draftConfig.prizes.length);
+        draftConfig.prizes.push({
+          id: 'p_' + Date.now(),
+          grade: nextChar,
+          name: `${nextChar}상 신규 상품`,
+          total: 5,
+          remaining: 5,
+          highTier: false,
+          artType: 'acrylic',
+          color1: '#3b82f6',
+          color2: '#facc15',
+          customImg: ''
+        });
+        renderAdminPrizeList();
+      });
+      document.getElementById('btn-admin-factory-reset').addEventListener('click', () => {
+        draftConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+        document.getElementById('admin-series-title').value = draftConfig.seriesTitle;
+        document.getElementById('admin-ticket-price').value = draftConfig.ticketPrice;
+        renderAdminPrizeList();
+        sound.playPop(480);
+      });
+      document.getElementById('btn-admin-save').addEventListener('click', () => {
+        draftConfig.seriesTitle = document.getElementById('admin-series-title').value.trim() || '드래곤볼 VS 옴니버스 비스트';
+        draftConfig.ticketPrice = document.getElementById('admin-ticket-price').value.trim() || '13,000원';
+        state.config = draftConfig;
+        state.ticketPool = buildTicketPoolFromConfig(state.config);
+        saveState();
+        renderBoard();
+        showScreen('screen-board');
+        document.getElementById('modal-admin').classList.add('hidden');
+        sound.playRevealFanfare(false);
+      });
+    });
+  </script>
+</body>
+</html>
